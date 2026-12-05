@@ -28,6 +28,25 @@ OUTPUT_DIR = "/output"
 ENTRY_PATH = "/output/entry.txt"
 
 
+def validate_entry(text: str) -> str | None:
+    """Return an error message if text breaks the brief, else None.
+
+    The brief demands one declarative sentence of at most 30 words
+    (1-200 chars). The checks are ordered cheapest-first.
+    """
+    if not text.strip():
+        return "entry is only white space"
+    if not 1 <= len(text) <= 200:
+        return f"entry length {len(text)} outside 1-200"
+    if len(text.split()) > 30:
+        return f"entry word count {len(text.split())} over 30"
+    if text.count(".") != 1 or not text.endswith("."):
+        return "entry is not exactly one sentence"
+    if "!" in text or "?" in text:
+        return "entry must be a single declarative sentence"
+    return None
+
+
 def write_entry(text: str, out_dir: str) -> None:
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
@@ -37,17 +56,9 @@ def write_entry(text: str, out_dir: str) -> None:
 
 def main() -> int:
     text = TEXT
-    if not 1 <= len(text) <= 200:
-        print(f"entry length {len(text)} outside 1-200", file=sys.stderr)
-        return 1
-    if len(text.split()) > 30:
-        print(f"entry word count {len(text.split())} over 30", file=sys.stderr)
-        return 1
-    if text.count(".") != 1:
-        print("entry is not exactly one sentence", file=sys.stderr)
-        return 1
-    if not text.strip():
-        print("entry is only white space", file=sys.stderr)
+    error = validate_entry(text)
+    if error is not None:
+        print(error, file=sys.stderr)
         return 1
     write_entry(text, OUTPUT_DIR)
     return 0
